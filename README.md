@@ -77,6 +77,18 @@ Prerequisites on the Veeam ONE side:
 
 Or run it directly: `python -m vone_mcp.server`.
 
+### Streamable HTTP transport
+
+Instead of stdio, the server can serve Streamable HTTP at `http://HOST:PORT/mcp`:
+
+```bash
+MCP_TRANSPORT=http MCP_HOST=127.0.0.1 MCP_PORT=8802 .venv/bin/vone-mcp
+```
+
+The HTTP endpoint has **no authentication** — keep it bound to loopback or put
+it behind an authenticating reverse proxy. Default port 8802 (8801 in the
+companion VBR project) so both can run side by side.
+
 For MetaMCP: register this stdio command alongside the VBR server, then expose
 MetaMCP's aggregated endpoint to your clients as usual.
 

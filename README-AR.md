@@ -74,6 +74,18 @@ cp .env.example .env   # ثم عدّل: المضيف، المستخدم، كلم
 
 أو تشغيله مباشرةً: `python -m vone_mcp.server`.
 
+### نقل Streamable HTTP
+
+بدلاً من stdio، يمكن للخادم تقديم Streamable HTTP على `http://HOST:PORT/mcp`:
+
+```bash
+MCP_TRANSPORT=http MCP_HOST=127.0.0.1 MCP_PORT=8802 .venv/bin/vone-mcp
+```
+
+نقطة HTTP **لا تحتوي على مصادقة** — أبقها على loopback أو ضعها خلف وسيط بروكسي
+يضيف المصادقة. المنفذ الافتراضي 8802 (و8801 في مشروع VBR المرافق) بحيث يمكن
+تشغيلهما جنباً إلى جنب.
+
 لـ MetaMCP: سجّل هذا الأمر إلى جانب خادم VBR، ثم اعرض نقطة MetaMCP المجمّعة
 لعملائك كالمعتاد.
 
