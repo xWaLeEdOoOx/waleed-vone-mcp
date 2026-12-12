@@ -1,0 +1,187 @@
+"""FastMCP server exposing read-only Veeam ONE monitoring/reporting tools.
+
+Configuration is taken entirely from environment variables (no secrets in
+code or config files):
+
+    VONE_HOST          Veeam ONE server hostname/IP or full base URL
+    VONE_PORT          REST port (default 1239; ignored if VONE_HOST is a URL)
+    VONE_USER          Veeam ONE account username
+    VONE_PASSWORD      Veeam ONE account password
+    VONE_VERIFY_TLS    "true" (default) / "false" for self-signed certificates
+    VONE_API_VERSION   API version (default 2.4)
+
+A local .env file is loaded automatically when present.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+try:  # optional convenience: load .env from the project root if present
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+except ImportError:  # pragma: no cover
+    pass
+
+from fastmcp import FastMCP
+
+from .client import VoneAPIError, VoneAuthError, VoneClient, build_base_url
+
+mcp = FastMCP("veone")
+
+
+def _client() -> VoneClient:
+    host = os.environ.get("VONE_HOST", "").strip()
+    user = os.environ.get("VONE_USER", "").strip()
+    password = os.environ.get("VONE_PASSWORD", "")
+
+    missing = [
+        name
+        for name, value in (
+            ("VONE_HOST", host),
+            ("VONE_USER", user),
+            ("VONE_PASSWORD", password),
+        )
+        if not value
+    ]
+    if missing:
+        raise RuntimeError(
+            "Missing configuration: " + ", ".join(missing)
+            + ". Set them as environment variables or in a .env file "
+            "(see .env.example)."
+        )
+
+    port_raw = os.environ.get("VONE_PORT", "").strip()
+    port = int(port_raw) if port_raw else None
+    verify = os.environ.get("VONE_VERIFY_TLS", "true").strip().lower() not in (
+        "false",
+        "0",
+        "no",
+    )
+    api_version = os.environ.get("VONE_API_VERSION", "2.4").strip()
+
+    return VoneClient(
+        base_url=build_base_url(host, port),
+        username=user,
+        password=password,
+        verify_tls=verify,
+        api_version=api_version,
+    )
+
+
+def _items(data: Any) -> list:
+    """Normalize Veeam ONE collection responses (list or {items, totalCount})."""
+    if isinstance(data, dict):
+        return data.get("items", data.get("data", []))
+    return data if isinstance(data, list) else [data]
+
+
+# ------------------------------------------------------------------- tools
+
+
+@mcp.tool
+def vone_connection_test() -> dict:
+    """Test connectivity and authentication against the Veeam ONE server.
+
+    Probes the triggered-alarms collection (allowed for every Veeam ONE role),
+    so a successful result only proves credentials and reachability.
+    """
+    try:
+        client = _client()
+        client.get("alarms/triggeredAlarms", params={"Limit": 1})
+        return {"status": "ok", "server": client.base_url, "api_version": client.api_version}
+    except (VoneAuthError, VoneAPIError, RuntimeError, ValueError) as exc:
+        return {"status": "error", "message": str(exc)}
+
+
+@mcp.tool
+def vone_triggered_alarms(
+    limit: int = 50,
+    filter: str | None = None,
+    sort: str | None = None,
+) -> list[dict]:
+    """List currently triggered alarms from Veeam ONE monitoring.
+
+    Args:
+        limit: Maximum number of alarms to return (default 50).
+        filter: Optional Veeam ONE filter expression (see REST API docs,
+            e.g. "status eq 'Critical'").
+        sort: Optional sort expression (e.g. "triggeredTime desc").
+    """
+    params: dict[str, Any] = {"Limit": limit}
+    if filter:
+        params["Filter"] = filter
+    if sort:
+        params["Sort"] = sort
+
+    data = _client().get("alarms/triggeredAlarms", params=params)
+    alarms = []
+    for alarm in _items(data):
+        source = alarm.get("alarmSource") or {}
+        alarms.append(
+            {
+                "id": alarm.get("triggeredAlarmId"),
+                "name": alarm.get("name"),
+                "status": alarm.get("status"),
+                "triggeredTime": alarm.get("triggeredTime"),
+                "object": source.get("objectName"),
+                "objectType": source.get("objectType"),
+                "repeatCount": alarm.get("repeatCount"),
+                "description": alarm.get("description"),
+            }
+        )
+    return alarms
+
+
+@mcp.tool
+def vone_data_collection_status() -> dict:
+    """Return the current data collection status of the Veeam ONE server
+    (whether monitoring data collection is running and when it last ran)."""
+    data = _client().get("dataCollection/status")
+    return data if isinstance(data, dict) else {"status": data}
+
+
+@mcp.tool
+def vone_vm_backup_jobs(limit: int = 50) -> list[dict]:
+    """List VMware vSphere VM backup jobs as monitored by Veeam ONE
+    (job name, state, last result, and other monitored properties)."""
+    data = _client().get("vbrJobs/vmBackupJobs", params={"Limit": limit})
+    return _items(data)
+
+
+@mcp.tool
+def vone_vsphere_vms(limit: int = 100, filter: str | None = None) -> list[dict]:
+    """List virtual machines monitored by Veeam ONE in vSphere infrastructure.
+
+    Args:
+        limit: Maximum number of VMs to return (default 100).
+        filter: Optional Veeam ONE filter expression (e.g. "powerState eq 'powerOn'").
+    """
+    params: dict[str, Any] = {"Limit": limit}
+    if filter:
+        params["Filter"] = filter
+    data = _client().get("vSphere/vms", params=params)
+    return _items(data)
+
+
+@mcp.tool
+def vone_license_usage() -> dict:
+    """Return current Veeam license usage as reported by Veeam ONE.
+
+    NOTE: requires a Veeam ONE Administrator account (the Licensing tag is
+    restricted); read-only and power-user accounts will receive a 403.
+    """
+    data = _client().get("license/currentUsage")
+    return data if isinstance(data, dict) else {"usage": data}
+
+
+def main() -> None:
+    """Console entry point: run the server over stdio (default transport)."""
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()
