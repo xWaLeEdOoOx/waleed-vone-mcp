@@ -178,11 +178,104 @@ def vone_license_usage() -> dict:
     return data if isinstance(data, dict) else {"usage": data}
 
 
+@mcp.tool
+def vone_business_categories(limit: int = 50) -> list[dict]:
+    """List Business View categories (SLA tiers, departments, custom groupings).
+
+    Use category IDs from this tool with vone_business_group to inspect what
+    a category contains.
+    """
+    data = _client().get("businessview/categories", params={"Limit": limit})
+    return _items(data)
+
+
+@mcp.tool
+def vone_business_group(group_id: int | str) -> dict:
+    """Return one Business View group by ID (membership of a category/grouping)."""
+    return _client().get(f"businessview/groups/{group_id}")
+
+
+@mcp.tool
+def vone_vsphere_hosts(limit: int = 50) -> list[dict]:
+    """List ESXi hosts monitored by Veeam ONE with state and sensors."""
+    return _items(_client().get("vSphere/hosts", params={"Limit": limit}))
+
+
+@mcp.tool
+def vone_vsphere_datastores(limit: int = 50) -> list[dict]:
+    """List vSphere datastores monitored by Veeam ONE (capacity/health)."""
+    return _items(_client().get("vSphere/datastores", params={"Limit": limit}))
+
+
+@mcp.tool
+def vone_vsphere_host_clusters(limit: int = 50) -> list[dict]:
+    """List vSphere host clusters monitored by Veeam ONE."""
+    return _items(_client().get("vSphere/hostClusters", params={"Limit": limit}))
+
+
+@mcp.tool
+def vone_object_relations(object_id: int | str) -> dict:
+    """Return relations of one vSphere object (VM/host/datastore) — dependency
+    tracing for root-cause analysis. IDs come from the vSphere tools."""
+    return _client().get(f"vSphere/objectRelations/{object_id}")
+
+
+@mcp.tool
+def vone_vbr_backup_servers(limit: int = 50) -> list[dict]:
+    """List Veeam Backup & Replication servers monitored by Veeam ONE."""
+    return _items(_client().get("vbr/backupServers", params={"Limit": limit}))
+
+
+@mcp.tool
+def vone_vbr_repositories(limit: int = 50) -> list[dict]:
+    """List backup repositories across the estate as monitored by Veeam ONE."""
+    return _items(_client().get("vbr/repositories", params={"Limit": limit}))
+
+
+@mcp.tool
+def vone_vbr_proxies(limit: int = 50) -> list[dict]:
+    """List backup proxies as monitored by Veeam ONE."""
+    return _items(_client().get("vbr/backupProxies", params={"Limit": limit}))
+
+
+@mcp.tool
+def vone_protected_vms(limit: int = 100) -> list[dict]:
+    """List protected VMs with their backup status (protected? last backup?)."""
+    return _items(_client().get("protectedData/virtualMachines", params={"Limit": limit}))
+
+
+@mcp.tool
+def vone_vm_backups(vm_uid: str | None = None, limit: int = 50) -> list[dict]:
+    """List VM backup history, optionally filtered to one VM (UID in VBR)."""
+    params: dict[str, Any] = {"Limit": limit}
+    if vm_uid:
+        params["Filter"] = f"virtualMachineUid eq '{vm_uid}'"
+    return _items(_client().get("protectedData/virtualMachines/backups", params=params))
+
+
+@mcp.tool
+def vone_cloud_vms(limit: int = 50) -> list[dict]:
+    """List public-cloud VMs (Azure/AWS) monitored by Veeam ONE."""
+    return _items(_client().get("publicCloud/cloudVms", params={"Limit": limit}))
+
+
+@mcp.tool
+def vone_cloud_file_shares(limit: int = 50) -> list[dict]:
+    """List public-cloud file shares monitored by Veeam ONE."""
+    return _items(_client().get("publicCloud/cloudFileShares", params={"Limit": limit}))
+
+
+@mcp.tool
+def vone_cloud_databases(limit: int = 50) -> list[dict]:
+    """List public-cloud databases monitored by Veeam ONE."""
+    return _items(_client().get("publicCloud/cloudDatabases", params={"Limit": limit}))
+
+
 def main() -> None:
     """Console entry point: run the server over stdio (default) or streamable HTTP.
 
     Set MCP_TRANSPORT=http to serve Streamable HTTP instead of stdio; the
-    endpoint is then at http://MCP_HOST:MCP_PORTMCP_PATH (default /mcp).
+    endpoint is then at http://MCP_HOST:MCP_PORT + MCP_PATH (default /mcp).
     """
     transport = os.environ.get("MCP_TRANSPORT", "stdio").strip().lower()
     if transport in ("http", "streamable-http"):
