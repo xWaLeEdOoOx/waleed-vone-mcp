@@ -55,6 +55,19 @@ Prerequisites on the Veeam ONE side:
 4. If the server uses a self-signed certificate, set `VONE_VERIFY_TLS=false`
    (or better, install a trusted certificate).
 
+### Choosing the API version
+
+Set `VONE_API_VERSION` to match your Veeam ONE version:
+
+| Veeam ONE | API version |
+|---|---|
+| 13.2+ | 2.4 |
+| 13.1 | 2.3 |
+| 13.0 | 2.2 |
+
+If unsure, start with the version matching your release; a mismatch returns
+`UnsupportedApiVersion` (400) and the server will tell you what it supports.
+
 ## MCP client configuration (stdio)
 
 ```json
