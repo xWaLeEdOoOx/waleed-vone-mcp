@@ -27,6 +27,20 @@ every line before it touches your monitoring infrastructure.
 | `vone_vm_backup_jobs` | `/vbrJobs/vmBackupJobs` | VM backup jobs as monitored by Veeam ONE |
 | `vone_vsphere_vms` | `/vSphere/vms` | VMs monitored in vSphere infrastructure |
 | `vone_license_usage` | `/license/currentUsage` | License usage (**Administrator role required**) |
+| `vone_business_categories` | `/businessview/categories` | Business View categories (SLA tiers, departments) |
+| `vone_business_group` | `/businessview/groups/{id}` | Membership of one Business View group |
+| `vone_vsphere_hosts` | `/vSphere/hosts` | ESXi hosts with state and sensors |
+| `vone_vsphere_datastores` | `/vSphere/datastores` | Datastore capacity/health |
+| `vone_vsphere_host_clusters` | `/vSphere/hostClusters` | Host clusters |
+| `vone_object_relations` | `/vSphere/objectRelations/{id}` | Dependency tracing for root-cause analysis |
+| `vone_vbr_backup_servers` | `/vbr/backupServers` | Monitored VBR servers |
+| `vone_vbr_repositories` | `/vbr/repositories` | Repositories across the estate |
+| `vone_vbr_proxies` | `/vbr/backupProxies` | Backup proxies |
+| `vone_protected_vms` | `/protectedData/virtualMachines` | Per-VM backup protection status |
+| `vone_vm_backups` | `/protectedData/virtualMachines/backups` | Per-VM backup history |
+| `vone_cloud_vms` | `/publicCloud/cloudVms` | Public-cloud VMs (Azure/AWS) |
+| `vone_cloud_file_shares` | `/publicCloud/cloudFileShares` | Public-cloud file shares |
+| `vone_cloud_databases` | `/publicCloud/cloudDatabases` | Public-cloud databases |
 
 All tools are **read-only** by design. A `Veeam ONE Read-Only User` role covers
 everything except `vone_license_usage`.

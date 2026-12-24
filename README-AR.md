@@ -26,6 +26,20 @@
 | `vone_vm_backup_jobs` | `/vbrJobs/vmBackupJobs` | مهام نسخ VM كما يراقبها Veeam ONE |
 | `vone_vsphere_vms` | `/vSphere/vms` | أجهزة VM المرصودة في بنية vSphere |
 | `vone_license_usage` | `/license/currentUsage` | استخدام الترخيص (**يتطلب دور Administrator**) |
+| `vone_business_categories` | `/businessview/categories` | فئات العرض التجاري (مستويات SLA، الأقسام) |
+| `vone_business_group` | `/businessview/groups/{id}` | أعضاء مجموعة عرض تجارية واحدة |
+| `vone_vsphere_hosts` | `/vSphere/hosts` | خوادم ESXi مع حالتها ومستشعراتها |
+| `vone_vsphere_datastores` | `/vSphere/datastores` | سعة وحالة مستودعات البيانات |
+| `vone_vsphere_host_clusters` | `/vSphere/hostClusters` | عقد الخوادم |
+| `vone_object_relations` | `/vSphere/objectRelations/{id}` | تتبع التبعيات لتحليل السبب الجذري |
+| `vone_vbr_backup_servers` | `/vbr/backupServers` | خوادم VBR المرصودة |
+| `vone_vbr_repositories` | `/vbr/repositories` | مستودعات النسخ عبر المنظومة |
+| `vone_vbr_proxies` | `/vbr/backupProxies` | بروكسي النسخ |
+| `vone_protected_vms` | `/protectedData/virtualMachines` | حالة حماية النسخ لكل VM |
+| `vone_vm_backups` | `/protectedData/virtualMachines/backups` | سجل نسخ كل VM |
+| `vone_cloud_vms` | `/publicCloud/cloudVms` | أجهزة VM السحابية (Azure/AWS) |
+| `vone_cloud_file_shares` | `/publicCloud/cloudFileShares` | مشاركات الملفات السحابية |
+| `vone_cloud_databases` | `/publicCloud/cloudDatabases` | قواعد البيانات السحابية |
 
 جميع الأدوات **للقراءة فقط** بحكم التصميم. دور `Veeam ONE Read-Only User` يكفي
 لكل شيء عدا `vone_license_usage`.
