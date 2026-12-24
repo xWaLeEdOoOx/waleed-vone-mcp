@@ -79,6 +79,27 @@ def _items(data: Any) -> list:
     return data if isinstance(data, list) else [data]
 
 
+def _filter(
+    property: str | None = None,
+    operation: str = "equals",
+    value: Any = None,
+    collation: str = "ignorecase",
+) -> str | None:
+    """Build a Veeam ONE REST Filter parameter (JSON object format).
+
+    Operations: in, contains, subset, superset, equals, notEquals,
+    lessThan, lessThanOrEqual, greaterThan, greaterThanOrEqual.
+    Collation: ordinal, ignorecase (default), lexicographic.
+    """
+    import json
+
+    if property is None:
+        return None
+    return json.dumps(
+        {"property": property, "operation": operation, "collation": collation, "value": value}
+    )
+
+
 # ------------------------------------------------------------------- tools
 
 
@@ -107,8 +128,8 @@ def vone_triggered_alarms(
 
     Args:
         limit: Maximum number of alarms to return (default 50).
-        filter: Optional Veeam ONE filter expression (see REST API docs,
-            e.g. "status eq 'Critical'").
+        filter: Optional raw Veeam ONE Filter JSON, e.g.
+            '{"property": "status", "operation": "equals", "value": "Critical"}'.
         sort: Optional sort expression (e.g. "triggeredTime desc").
     """
     params: dict[str, Any] = {"Limit": limit}
@@ -153,16 +174,27 @@ def vone_vm_backup_jobs(limit: int = 50) -> list[dict]:
 
 
 @mcp.tool
-def vone_vsphere_vms(limit: int = 100, filter: str | None = None) -> list[dict]:
+def vone_vsphere_vms(
+    limit: int = 100,
+    filter: str | None = None,
+    property: str | None = None,
+    operation: str = "equals",
+    value: Any = None,
+) -> list[dict]:
     """List virtual machines monitored by Veeam ONE in vSphere infrastructure.
 
     Args:
         limit: Maximum number of VMs to return (default 100).
-        filter: Optional Veeam ONE filter expression (e.g. "powerState eq 'powerOn'").
+        filter: Optional raw Veeam ONE Filter JSON (overrides property/operation/value).
+        property: Property name to filter on, e.g. "powerState", "memorySizeMb".
+        operation: One of equals, notEquals, greaterThan, greaterThanOrEqual,
+            lessThan, lessThanOrEqual, in, contains, subset, superset.
+        value: Comparison value (e.g. "powerOn", 49152).
     """
     params: dict[str, Any] = {"Limit": limit}
-    if filter:
-        params["Filter"] = filter
+    effective = filter or _filter(property, operation, value)
+    if effective:
+        params["Filter"] = effective
     data = _client().get("vSphere/vms", params=params)
     return _items(data)
 
@@ -249,7 +281,9 @@ def vone_vm_backups(vm_uid: str | None = None, limit: int = 50) -> list[dict]:
     """List VM backup history, optionally filtered to one VM (UID in VBR)."""
     params: dict[str, Any] = {"Limit": limit}
     if vm_uid:
-        params["Filter"] = f"virtualMachineUid eq '{vm_uid}'"
+        effective = _filter("virtualMachineUid", "equals", vm_uid)
+        if effective:
+            params["Filter"] = effective
     return _items(_client().get("protectedData/virtualMachines/backups", params=params))
 
 
